@@ -1,0 +1,53 @@
+name: Build Mira APK in Cloud
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cache Buildozer & Android SDK/NDK
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.buildozer
+            .buildozer
+          key: mira-buildozer-${{ runner.os }}-py311-${{ hashFiles('buildozer.spec') }}
+          restore-keys: |
+            mira-buildozer-${{ runner.os }}-py311-
+            mira-buildozer-${{ runner.os }}-
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip openjdk-17-jdk autoconf libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 \
+            cmake libffi-dev libssl-dev ccache lld
+
+      - name: Install Buildozer and Cython
+        run: |
+          python -m pip install --upgrade pip wheel setuptools
+          pip install cython==0.29.36 buildozer
+
+      - name: Build debug APK
+        run: buildozer -v android debug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mira-android-apk
+          path: bin/*.apk
+          if-no-files-found: error
