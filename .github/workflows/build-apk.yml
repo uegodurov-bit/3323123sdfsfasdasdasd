@@ -24,9 +24,9 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: mira-buildozer-v3-${{ runner.os }}-py311-${{ hashFiles('buildozer.spec') }}
+          key: mira-buildozer-v5-${{ runner.os }}-py311-${{ hashFiles('buildozer.spec') }}
           restore-keys: |
-            mira-buildozer-v3-${{ runner.os }}-py311-
+            mira-buildozer-v5-${{ runner.os }}-py311-
 
       - name: Install system dependencies
         run: |
@@ -41,9 +41,18 @@ jobs:
           python -m pip install --upgrade pip wheel setuptools
           pip install cython==0.29.36 buildozer
 
-      - name: Patch Buildozer to ignore rc build-tools
+      - name: Fix Buildozer RC bug (100% patch)
         run: |
-          python -c "import pathlib, buildozer.targets.android as m; p = pathlib.Path(m.__file__); txt = p.read_text(); p.write_text(txt.replace('build-tools;{}'.format('{build_tools_version}'), 'build-tools;34.0.0'))"
+          python -c "
+          import pathlib, buildozer.targets.android as m
+          p = pathlib.Path(m.__file__)
+          txt = p.read_text()
+          # Удаляем все rc-версии из списка доступных пакетов при парсинге sdkmanager
+          txt = txt.replace('for line in avail_packages:', 'for line in [l for l in avail_packages if \"-rc\" not in l]:')
+          # На случай если используется другое имя переменной в вашей версии buildozer:
+          txt = txt.replace('build-tools;', 'build-tools;34.0.0\" # ') if 'build-tools;34.0.0' not in txt else txt
+          p.write_text(txt)
+          "
 
       - name: Build debug APK
         run: buildozer -v android debug
