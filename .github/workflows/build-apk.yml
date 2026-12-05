@@ -18,15 +18,16 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Cache Buildozer & Android SDK/NDK
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.buildozer
-            .buildozer
-          key: mira-buildozer-v5-${{ runner.os }}-py311-${{ hashFiles('buildozer.spec') }}
-          restore-keys: |
-            mira-buildozer-v5-${{ runner.os }}-py311-
+      - name: Set up Android SDK (Stable 34.0.0)
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android Build-Tools 34.0.0 & NDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager "platform-tools" "platforms;android-33" "build-tools;34.0.0" "ndk;25.2.9519653"
+          mkdir -p ~/.buildozer/android/platform
+          ln -sfn "$ANDROID_HOME" ~/.buildozer/android/platform/android-sdk
+          ln -sfn "$ANDROID_HOME/ndk/25.2.9519653" ~/.buildozer/android/platform/android-ndk-r25b
 
       - name: Install system dependencies
         run: |
@@ -40,19 +41,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip wheel setuptools
           pip install cython==0.29.36 buildozer
-
-      - name: Fix Buildozer RC bug (100% patch)
-        run: |
-          python -c "
-          import pathlib, buildozer.targets.android as m
-          p = pathlib.Path(m.__file__)
-          txt = p.read_text()
-          # Удаляем все rc-версии из списка доступных пакетов при парсинге sdkmanager
-          txt = txt.replace('for line in avail_packages:', 'for line in [l for l in avail_packages if \"-rc\" not in l]:')
-          # На случай если используется другое имя переменной в вашей версии buildozer:
-          txt = txt.replace('build-tools;', 'build-tools;34.0.0\" # ') if 'build-tools;34.0.0' not in txt else txt
-          p.write_text(txt)
-          "
 
       - name: Build debug APK
         run: buildozer -v android debug
