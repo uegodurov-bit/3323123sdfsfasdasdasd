@@ -34,6 +34,9 @@ android.archs = arm64-v8a
 # Принять лицензии Android SDK автоматически при сборке
 android.accept_sdk_license = True
 
+# Версия андроид билд tools
+android.build_tools_version = 34.0.0
+
 
 [buildozer]
 
