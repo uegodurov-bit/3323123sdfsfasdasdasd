@@ -43,6 +43,8 @@ jobs:
           pip install cython==0.29.36 buildozer
 
       - name: Build debug APK
+        env:
+          GRADLE_OPTS: "-Xmx4096m -Dorg.gradle.jvmargs=-Xmx4096m"
         run: buildozer -v android debug
 
       - name: Upload APK artifact
