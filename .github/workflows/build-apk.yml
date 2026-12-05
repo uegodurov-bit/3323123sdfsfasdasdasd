@@ -24,10 +24,9 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          # Изменен ключ кэша (v2), чтобы сбросить старую сломанную папку .buildozer
-          key: mira-buildozer-v2-${{ runner.os }}-py311-${{ hashFiles('buildozer.spec') }}
+          key: mira-buildozer-v3-${{ runner.os }}-py311-${{ hashFiles('buildozer.spec') }}
           restore-keys: |
-            mira-buildozer-v2-${{ runner.os }}-py311-
+            mira-buildozer-v3-${{ runner.os }}-py311-
 
       - name: Install system dependencies
         run: |
@@ -37,20 +36,14 @@ jobs:
             zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 \
             cmake libffi-dev libssl-dev ccache lld aidl
 
-      - name: Install Buildozer (latest master) and Cython
+      - name: Install Buildozer and Cython
         run: |
           python -m pip install --upgrade pip wheel setuptools
-          pip install cython==0.29.36
-          # Ставим свежую версию buildozer напрямую с GitHub, где исправлен баг с 36.0.0-rc1
-          pip install https://github.com
+          pip install cython==0.29.36 buildozer
 
-      - name: Pre-install stable Android Build-Tools
+      - name: Patch Buildozer to ignore rc build-tools
         run: |
-          # Если SDK уже скачан, заранее ставим стабильные build-tools 34.0.0
-          SDK_MANAGER="$HOME/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager"
-          if [ -f "$SDK_MANAGER" ]; then
-            yes | $SDK_MANAGER "build-tools;34.0.0" || true
-          fi
+          python -c "import pathlib, buildozer.targets.android as m; p = pathlib.Path(m.__file__); txt = p.read_text(); p.write_text(txt.replace('build-tools;{}'.format('{build_tools_version}'), 'build-tools;34.0.0'))"
 
       - name: Build debug APK
         run: buildozer -v android debug
